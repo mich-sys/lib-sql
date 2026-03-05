@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        .view { display: none; }
+        .view.active { display: block; }
+
+        .panel {
+            background: white;
+            border-radius: 14px;
+            padding: 26px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+            margin-bottom: 20px;
+        }
+
+        .center-panel {
+            max-width: 560px;
+            margin: 80px auto 0 auto;
+            text-align: center;
+        }
+
+        h1 {
+            color: #4b5ed7;
+            margin-bottom: 10px;
+            font-size: 2.1rem;
+        }
+
+        h2 {
+            color: #4b5ed7;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e9ecff;
+            padding-bottom: 10px;
+        }
+
+        p { color: #555; line-height: 1.5; }
+
+        .muted { color: #777; font-size: 0.95rem; margin-top: 6px; }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover { background: #5568d3; }
+
+        .btn.secondary { background: #95a5a6; }
+        .btn.secondary:hover { background: #7f8c8d; }
+
+        .btn.danger { background: #e74c3c; width: auto; padding: 6px 12px; font-size: 12px; }
+        .btn.danger:hover { background: #c0392b; }
+
+        .btn.choice { margin-top: 12px; }
+
+        .form-group { margin-bottom: 14px; text-align: left; }
+
+        label { display: block; margin-bottom: 5px; color: #333; font-weight: 500; }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e1e5f3;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .auth-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .badge {
+            background: #4b5ed7;
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .list-item {
+            background: #f8f9fe;
+            border-left: 4px solid #667eea;
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .item-title { font-weight: 700; color: #2f2f2f; }
+        .item-detail { color: #666; font-size: 13px; margin-top: 4px; }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 18px;
+            font-style: italic;
+        }
+
+        .disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .books-nested {
+            margin-top: 10px;
+            padding-left: 12px;
+            border-left: 2px solid #dadff8;
+        }
+
+        .book-item { font-size: 13px; color: #555; padding: 4px 0; }
+
+        @media (max-width: 650px) {
+            .auth-actions { grid-template-columns: 1fr; }
+            .center-panel { margin-top: 30px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Landing Page -->
+        <section id="landingView" class="view active">
+            <div class="panel center-panel">
+                <h1>📚 Library Management</h1>
+                <p>A simple app to register users, add books, and manage ownership.</p>
+                <p class="muted">Start here, then sign up or log in to continue.</p>
+                <button id="startBtn" class="btn" style="margin-top: 16px;">Get Started</button>
+            </div>
+        </section>
+
+        <!-- Signup/Login Option Page -->
+        <section id="authChoiceView" class="view">
+            <div class="panel center-panel">
+                <h1>Welcome</h1>
+                <p>Choose how you want to continue.</p>
+                <button id="goLoginBtn" class="btn choice">Log In</button>
+                <button id="goSignupBtn" class="btn choice">Sign Up</button>
+                <button id="backToLandingBtn" class="btn secondary choice">Back</button>
+            </div>
+        </section>
+
+        <!-- Login Page -->
+        <section id="loginView" class="view">
+            <div class="panel center-panel">
+                <h1>Log In</h1>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="loginEmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="loginPassword" required>
+                    </div>
+                    <div class="auth-actions">
+                        <button type="submit" class="btn">Log In</button>
+                        <button type="button" id="loginBackBtn" class="btn secondary">Back</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Signup Page -->
+        <section id="signupView" class="view">
+            <div class="panel center-panel">
+                <h1>Sign Up</h1>
+                <form id="signupForm">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="signupName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="signupEmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="signupPassword" minlength="6" required>
+                    </div>
+                    <div class="auth-actions">
+                        <button type="submit" class="btn">Create Account</button>
+                        <button type="button" id="signupBackBtn" class="btn secondary">Back</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Dashboard -->
+        <section id="dashboardView" class="view">
+            <div class="topbar">
+                <h1 style="margin: 0; color: white; border: none;">Dashboard</h1>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span class="badge" id="userBadge">Logged in</span>
+                    <button id="logoutBtn" class="btn secondary" style="width: auto;">Logout</button>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="panel" id="adminUserFormPanel">
+                    <h2>Register New User</h2>
+                    <form id="userForm">
+                        <div class="form-group">
+                            <label>Name</label>
+                            <input type="text" id="userName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="userEmail" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="userPassword" minlength="6" required>
+                        </div>
+                        <button type="submit" class="btn">Register User</button>
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <h2>Add New Book</h2>
+                    <form id="bookForm">
+                        <div class="form-group">
+                            <label>Book Title</label>
+                            <input type="text" id="bookTitle" required>
+                        </div>
+                        <button type="submit" class="btn">Add Book To My Account</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="panel">
+                    <h2>All Users</h2>
+                    <div id="usersList"></div>
+                </div>
+
+                <div class="panel">
+                    <h2>All Books</h2>
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <input type="text" id="bookSearch" placeholder="🔍 Search books by title..." style="margin-bottom: 0;">
+                    </div>
+                    <div id="booksList"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+        let currentUser = null;
+        let authToken = null;
+
+        function authHeaders(includeJson = false) {
+            const headers = {};
+            if (includeJson) {
+                headers['Content-Type'] = 'application/json';
+            }
+            if (authToken) {
+                headers.Authorization = `Bearer ${authToken}`;
+            }
+            return headers;
+        }
+
+        const views = [
+            'landingView',
+            'authChoiceView',
+            'loginView',
+            'signupView',
+            'dashboardView'
+        ];
+
+        function showView(viewId) {
+            views.forEach((id) => {
+                document.getElementById(id).classList.remove('active');
+            });
+            document.getElementById(viewId).classList.add('active');
+        }
+
+        function bindNavigation() {
+            document.getElementById('startBtn').addEventListener('click', () => showView('authChoiceView'));
+            document.getElementById('goLoginBtn').addEventListener('click', () => showView('loginView'));
+            document.getElementById('goSignupBtn').addEventListener('click', () => showView('signupView'));
+            document.getElementById('backToLandingBtn').addEventListener('click', () => showView('landingView'));
+            document.getElementById('loginBackBtn').addEventListener('click', () => showView('authChoiceView'));
+            document.getElementById('signupBackBtn').addEventListener('click', () => showView('authChoiceView'));
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+            
+            // Book search with debounce
+            let searchTimeout;
+            document.getElementById('bookSearch').addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    fetchBooks(e.target.value.trim());
+                }, 300);
+            });
+        }
+
+        async function fetchUsers() {
+            try {
+                const response = await fetch(`${API_URL}/users`, {
+                    headers: authHeaders()
+                });
+                const users = await response.json();
+
+                const usersList = document.getElementById('usersList');
+                if (users.length === 0) {
+                    usersList.innerHTML = '<div class="empty-state">No users yet</div>';
+                    return;
+                }
+
+                usersList.innerHTML = users.map((user) => {
+                    const canDelete = currentUser && (currentUser.isAdmin || user.id === currentUser.id);
+                    const isCurrentUser = currentUser && user.id === currentUser.id;
+                    const adminBadge = user.isAdmin ? ' 🔑' : '';
+                    return `
+                        <div class="list-item">
+                            <div>
+                                <div class="item-title">${user.name}${adminBadge}</div>
+                                <div class="item-detail">${user.email}${isCurrentUser ? ' (You)' : ''}</div>
+                            </div>
+                            ${canDelete
+                                ? `<button class="btn danger" onclick="deleteUser(${user.id})">Delete</button>`
+                                : ''}
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error fetching users:', error);
+            }
+        }
+
+        async function fetchBooks(searchTerm = '') {
+            try {
+                const url = searchTerm 
+                    ? `${API_URL}/books?search=${encodeURIComponent(searchTerm)}`
+                    : `${API_URL}/books`;
+                
+                const response = await fetch(url, {
+                    headers: authHeaders()
+                });
+                const books = await response.json();
+
+                const booksList = document.getElementById('booksList');
+                if (books.length === 0) {
+                    booksList.innerHTML = '<div class="empty-state">No books yet</div>';
+                    return;
+                }
+
+                booksList.innerHTML = books.map((book) => {
+                    const canDelete = currentUser && (currentUser.isAdmin || book.UserId === currentUser.id);
+                    const isOwner = currentUser && book.UserId === currentUser.id;
+                    return `
+                        <div class="list-item">
+                            <div>
+                                <div class="item-title">${book.title}</div>
+                                <div class="item-detail">Owner: ${book.User ? book.User.name : 'Unknown'}${isOwner ? ' (You)' : ''}</div>
+                            </div>
+                            ${canDelete
+                                ? `<button class="btn danger" onclick="deleteBook(${book.id})">Delete</button>`
+                                : currentUser
+                                    ? `<button class="btn danger disabled" disabled>Not Allowed</button>`
+                                    : ''}
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error fetching books:', error);
+            }
+        }
+
+        async function fetchUsersWithBooks() {
+            try {
+                const response = await fetch(`${API_URL}/users`, {
+                    headers: authHeaders()
+                });
+                const users = await response.json();
+
+                const container = document.getElementById('usersWithBooks');
+                if (users.length === 0) {
+                    container.innerHTML = '<div class="empty-state">No users yet</div>';
+                    return;
+                }
+
+                const usersWithBooksHTML = await Promise.all(users.map(async (user) => {
+                    try {
+                        const bookResponse = await fetch(`${API_URL}/users/${user.id}/books`, {
+                            headers: authHeaders()
+                        });
+                        const userData = await bookResponse.json();
+                        const books = userData.Books || [];
+
+                        return `
+                            <div class="list-item">
+                                <div>
+                                    <div class="item-title">${user.name}</div>
+                                    <div class="item-detail">${user.email}</div>
+                                    ${books.length > 0
+                                        ? `<div class="books-nested">${books.map((book) => `<div class="book-item">📖 ${book.title}</div>`).join('')}</div>`
+                                        : '<div class="item-detail" style="margin-top: 8px;">No books yet</div>'}
+                                </div>
+                            </div>
+                        `;
+                    } catch (error) {
+                        return `
+                            <div class="list-item">
+                                <div>
+                                    <div class="item-title">${user.name}</div>
+                                    <div class="item-detail">Error loading books</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }));
+
+                container.innerHTML = usersWithBooksHTML.join('');
+            } catch (error) {
+                console.error('Error fetching users with books:', error);
+            }
+        }
+
+        async function refreshDashboardData() {
+            // Show/hide admin-only panels based on user role
+            document.getElementById('adminUserFormPanel').style.display = currentUser.isAdmin ? 'block' : 'none';
+            
+            await fetchUsers();
+            await fetchBooks();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const response = await fetch(`${API_URL}/users/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    alert(`Login failed: ${error.error}`);
+                    return;
+                }
+
+                const loginPayload = await response.json();
+                currentUser = loginPayload.user;
+                authToken = loginPayload.token;
+                const badgeText = currentUser.isAdmin 
+                    ? `🔑 ADMIN: ${currentUser.name}` 
+                    : `Logged in as: ${currentUser.name}`;
+                document.getElementById('userBadge').textContent = badgeText;
+                document.getElementById('loginForm').reset();
+                showView('dashboardView');
+                await refreshDashboardData();
+            } catch (error) {
+                alert(`Error logging in: ${error.message}`);
+            }
+        });
+
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+
+            try {
+                const response = await fetch(`${API_URL}/users`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    alert(`Signup failed: ${error.error}`);
+                    return;
+                }
+
+                alert('Account created. Please log in.');
+                document.getElementById('signupForm').reset();
+                document.getElementById('loginEmail').value = email;
+                showView('loginView');
+            } catch (error) {
+                alert(`Error signing up: ${error.message}`);
+            }
+        });
+
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('userName').value;
+            const email = document.getElementById('userEmail').value;
+            const password = document.getElementById('userPassword').value;
+
+            try {
+                const response = await fetch(`${API_URL}/users`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    alert(`Error: ${error.error}`);
+                    return;
+                }
+
+                document.getElementById('userForm').reset();
+                await refreshDashboardData();
+            } catch (error) {
+                alert(`Error creating user: ${error.message}`);
+            }
+        });
+
+        document.getElementById('bookForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!currentUser) {
+                alert('Please log in first.');
+                return;
+            }
+
+            const title = document.getElementById('bookTitle').value;
+
+            try {
+                const response = await fetch(`${API_URL}/books`, {
+                    method: 'POST',
+                    headers: authHeaders(true),
+                    body: JSON.stringify({ title })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    alert(`Error: ${error.error}`);
+                    return;
+                }
+
+                document.getElementById('bookForm').reset();
+                await refreshDashboardData();
+            } catch (error) {
+                alert(`Error creating book: ${error.message}`);
+            }
+        });
+
+        async function deleteUser(id) {
+            if (!confirm('Are you sure you want to delete this user?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/users/${id}`, {
+                    method: 'DELETE',
+                    headers: authHeaders()
+                });
+                if (response.ok) {
+                    await refreshDashboardData();
+                }
+            } catch (error) {
+                alert(`Error deleting user: ${error.message}`);
+            }
+        }
+
+        async function deleteBook(id) {
+            if (!confirm('Are you sure you want to delete this book?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/books/${id}`, {
+                    method: 'DELETE',
+                    headers: authHeaders()
+                });
+                if (response.ok) {
+                    await refreshDashboardData();
+                }
+            } catch (error) {
+                alert(`Error deleting book: ${error.message}`);
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            authToken = null;
+            showView('landingView');
+        }
+
+        bindNavigation();
+    </script>
+</body>
+</html>
